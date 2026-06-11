@@ -1,0 +1,9 @@
+__pycache__
+*.pyc
+.git
+compose.yaml
+env
+Dockerfile
+.gitignore
+.dockerignore
+README.md

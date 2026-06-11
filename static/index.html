@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><title>Chat</title>
+    <style>
+        body { font-family: sans-serif; margin: 0; background: #f0f2f5; }
+        #app { max-width: 600px; margin: 40px auto; background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        #messages { height: 300px; overflow-y: auto; border: 1px solid #ddd; padding: 10px; border-radius: 4px; margin-bottom: 10px; }
+        .msg { padding: 5px 10px; margin: 5px 0; border-radius: 4px; background: #e1f5fe; }
+        .system { background: #f5f5f5; color: #666; font-style: italic; }
+        #form { display: flex; gap: 10px; }
+        input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div id="app">
+    <h1>Karaya-Chat</h1>
+    <div id="messages"></div>
+    <form id="form"><input id="input" placeholder="Type a message..." disabled><button type="submit" id="send-btn" disabled>Send</button></form>
+    <div style="margin-top:10px;">
+        <input id="username" placeholder="Your Name" value="User1" style="width:48%">
+        <input id="room" placeholder="Room Name" value="general" style="width:48%">
+        <button onclick="connect()" style="width:100%;">Join Room</button>
+    </div>
+</div>
+<script>
+let ws;
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send-btn');
+const msgBox = document.getElementById('messages');
+
+form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    const text = input.value.trim();
+    if (!text) return;
+    const room = document.getElementById('room').value;
+    const user = document.getElementById('username').value;
+    ws.send(JSON.stringify({ type: 'chat', room, user, text }));
+    input.value = '';
+};
+
+function setStatus(connected) {
+    input.disabled = !connected;
+    sendBtn.disabled = !connected;
+}
+
+async function connect() {
+    const user = document.getElementById('username').value || 'Anonymous';
+    const room = document.getElementById('room').value || 'general';
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${proto}://${location.host}/ws/${room}/${encodeURIComponent(user)}`);
+    
+    ws.onopen = () => { setStatus(true); msgBox.innerHTML += `<div class="msg system">Connected to ${room}</div>`; };
+    ws.onmessage = (e) => {
+        const msg = JSON.parse(e.data);
+        const div = document.createElement('div');
+        div.className = msg.type === 'join' || msg.type === 'leave' || msg.type === 'error' ? 'msg system' : 'msg';
+        div.textContent = msg.type === 'chat' ? `${msg.user}: ${msg.text}` : msg.text;
+        msgBox.appendChild(div);
+        msgBox.scrollTop = msgBox.scrollHeight;
+    };
+    ws.onclose = () => { setStatus(false); msgBox.innerHTML += `<div class="msg system">Disconnected</div>`; };
+}
+</script>
+</body>
+</html>
