@@ -45,6 +45,7 @@ Broadcast to All Connected Clients
 http://localhost:8000
 ````
 ## Project Structure
+````
 my-chat-app/
 ├── app/
 │   ├── __init__.py
